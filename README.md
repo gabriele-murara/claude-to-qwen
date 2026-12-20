@@ -1,75 +1,81 @@
 # claude-to-qwen
 
-Una skill per Claude che divide lo sviluppo software tra due modelli:
+**English** | [Italiano](README.it.md)
 
-- **Claude** fa l'architetto e il supervisore: pianifica, divide il lavoro in compiti piccoli, rivede il codice e lo verifica con test e strumenti reali;
-- **Qwen**, un modello locale servito da [Unsloth Studio](https://unsloth.ai), fa il programmatore e scrive il codice.
+A Claude skill that splits software development between two models:
 
-Lo scopo è far generare la maggior parte del codice a un modello locale, tenendo Claude sulle parti dove conta di più: progettazione, revisione e verifica. È pensata per framework noti e ha regole specifiche per **Laravel** (`references/laravel.md`).
+- **Claude** is the architect and supervisor: it plans, breaks the work into small tasks, reviews the code and verifies it with tests and real tools;
+- **Qwen**, a local model served by [Unsloth Studio](https://unsloth.ai), is the programmer and writes the code.
 
-## Requisiti
+The goal is to have a local model generate most of the code, while Claude focuses on what matters most: design, review and verification. It is meant for well-known frameworks and ships with specific rules for **Laravel** (`references/laravel.md`).
 
-- Claude Code (o un altro ambiente in cui Claude può eseguire comandi e **raggiungere il server di Qwen in rete**);
-- Python 3.8 o successivo (lo script usa solo la libreria standard);
-- Unsloth Studio avviato con un modello Qwen, sullo stesso PC o su un altro della rete locale;
-- una chiave API di Unsloth Studio, salvata in `~/.config/unsloth/api_key` (permessi 600) o nella variabile `QWEN_API_KEY`.
+> The skill's instructions (`SKILL.md`, `references/`, `prompts/`) are written in Italian. Claude follows them just as well, and you can talk to it in any language.
 
-> Gli ambienti di Claude che eseguono il codice in una sandbox nel cloud (Claude sul web, alcune configurazioni dell'app desktop) di solito **non raggiungono** `127.0.0.1` né la tua rete locale. In quel caso la skill si carica, ma non riesce a parlare con Qwen.
+## Requirements
 
-## Installazione
+- Claude Code (or another environment where Claude can run commands and **reach the Qwen server over the network**);
+- Python 3.8 or later (the script only uses the standard library);
+- Unsloth Studio running a Qwen model, on the same machine or on another one in your local network;
+- an Unsloth Studio API key, saved in `~/.config/unsloth/api_key` (permissions 600) or in the `QWEN_API_KEY` environment variable.
 
-Copia o clona la cartella tra le skill di Claude Code, con il nome `claude-to-qwen`:
+> Claude environments that run code in a cloud sandbox (Claude on the web, some desktop app setups) usually **cannot reach** `127.0.0.1` or your local network. There the skill loads, but it cannot talk to Qwen.
+
+## Installation
+
+Copy or clone the folder into your Claude Code skills, named `claude-to-qwen`:
 
 ```bash
-# per tutti i progetti
+# for all projects
 git clone https://github.com/gabriele-murara/claude-to-qwen ~/.claude/skills/claude-to-qwen
-# oppure solo per un progetto
+# or for a single project
 git clone https://github.com/gabriele-murara/claude-to-qwen .claude/skills/claude-to-qwen
 ```
 
-Per le app che importano una skill da zip, comprimi la cartella in modo che `SKILL.md` stia nella radice dell'archivio (o in una sola cartella `claude-to-qwen/`).
+For apps that import a skill from a zip file, compress the folder so that `SKILL.md` is at the root of the archive (or inside a single `claude-to-qwen/` folder).
 
-## Uso
+## Usage
 
-Chiedi a Claude, per esempio:
+Ask Claude, for example:
 
-> Usa Qwen sul server 192.168.1.50:8888 per aggiungere al mio progetto Laravel una gestione degli articoli con CRUD, validazione e test.
+> Use Qwen on server 192.168.1.50:8888 to add post management to my Laravel project, with CRUD, validation and tests.
 
-Claude controlla la connessione, scrive un piano in `.qwen/PIANO.md` nel progetto, crea lo scheletro con `artisan`, assegna i compiti a Qwen uno alla volta, rivede e verifica ogni risultato. Prompt e risposte restano in `.qwen/` nel progetto: aggiungi la cartella al `.gitignore` del progetto se non vuoi versionarla.
+Claude checks the connection, writes a plan in the project's `.qwen/PIANO.md`, creates the skeleton with `artisan`, assigns the tasks to Qwen one at a time, and reviews and verifies each result. Prompts and responses stay in the project's `.qwen/` folder: add it to the project's `.gitignore` if you don't want to version it.
 
-Lo script si può usare anche a mano:
+The script can also be used by hand:
 
 ```bash
 python3 tools/ask_qwen.py --host 192.168.1.50:8888 --check
 python3 tools/ask_qwen.py --host 192.168.1.50:8888 --status
 python3 tools/ask_qwen.py --host 192.168.1.50:8888 --system-file prompts/system.md \
-  --prompt-file task.md --files app/Models/Post.php --out risposta.md
-python3 tools/ask_qwen.py --extract risposta.md --dest . --dry-run
+  --prompt-file task.md --files app/Models/Post.php --out response.md
+python3 tools/ask_qwen.py --extract response.md --dest . --dry-run
 python3 tools/ask_qwen.py --help
 ```
 
-## Struttura
+The server address can be passed with `--host` or set in the `QWEN_HOST` environment variable (default `127.0.0.1:8888`). `QWEN_MODEL` picks a specific model instead of the first Qwen model the server exposes.
+
+## Structure
 
 ```
 claude-to-qwen/
-├── SKILL.md              # istruzioni per Claude (flusso di lavoro, parametri, regole)
+├── SKILL.md              # instructions for Claude (workflow, parameters, rules)
 ├── references/
-│   └── laravel.md        # regole per i progetti Laravel, lette solo quando servono
+│   └── laravel.md        # rules for Laravel projects, read only when needed
 ├── prompts/
-│   └── system.md         # prompt di sistema per Qwen
+│   └── system.md         # system prompt for Qwen
 └── tools/
-    └── ask_qwen.py       # client per Unsloth Studio ed estrazione dei file
+    └── ask_qwen.py       # Unsloth Studio client and file extraction
 ```
 
-Per aggiungere un altro framework, crea `references/<framework>.md` sul modello di `laravel.md` e citalo nella tabella "File della skill" di `SKILL.md`.
+To add another framework, create `references/<framework>.md` following `laravel.md` and list it in the "File della skill" table in `SKILL.md`.
 
-## Sicurezza
+## Security
 
-- La chiave API non viene mai stampata né copiata dalla skill.
-- In rete locale il traffico verso Unsloth Studio è HTTP non cifrato, chiave compresa: usalo solo su reti fidate.
-- L'estrazione dei file rifiuta i percorsi fuori dalla cartella di destinazione e non scrive nulla se un blocco non è valido.
-- Claude non invia a Qwen file `.env`, segreti o dati personali, e chiede il permesso prima di comandi che cancellano dati, installano pacchetti o ricaricano il modello.
+- The skill never prints or copies the API key.
+- On a local network, traffic to Unsloth Studio is unencrypted HTTP, key included: use it only on trusted networks.
+- File extraction rejects paths outside the destination folder and writes nothing if any block is invalid.
+- Claude does not send `.env` files, secrets or personal data to Qwen, and asks for permission before commands that delete data, install packages or reload the model.
 
-## Licenza
+## License
 
 [MIT](LICENSE)

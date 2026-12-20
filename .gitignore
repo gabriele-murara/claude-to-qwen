@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+# file di lavoro creati dalla skill se la si prova dentro questa cartella
+.qwen/
+# chiavi
+api_key
+*.key
+.env
